@@ -1,65 +1,142 @@
-import Image from "next/image";
+"use client"
+import { IData, IImages } from "./types/type";
+import { Switch } from "@mui/material";
+import { UseTodo } from "./todo/todo";
+import { Button, Modal } from "antd";
+import { useState } from "react";
+import TextField from "@mui/material/TextField";
+import { useForm } from "react-hook-form";
 
 export default function Home() {
+  const { data, deleteUser, checkUser, AddUser, editUser } = UseTodo();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [open, setOpen] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [idx, setIdx] = useState(null)
+  const showModal = () => {
+    setIsModalOpen(true);
+  };
+  const showLoading = () => {
+    setOpen(true);
+    setLoading(true);
+
+    setTimeout(() => {
+      setLoading(false);
+    }, 2000);
+  };
+
+
+  const handleCancel = () => {
+    setIsModalOpen(false);
+  };
+
+  const { register, handleSubmit, setValue } = useForm();
+
+  const addUsers = (e: any) => {
+    const formData = new FormData();
+    formData.append("name", e.name);
+    formData.append("description", e.description);
+
+    for (let i = 0; i < e.images.length; i++) {
+      formData.append("Images", e.images[i]);
+    }
+
+    AddUser(formData);
+    setIsModalOpen(false);
+  };
+
+  function editUsers(e:any){
+    editUser({
+      id: idx,
+      name: e.nameEdit,
+      description: e.descEdit
+    })
+  }
+  function openModalEdit(e: any) {
+    setIdx(e.id)
+    setValue("nameEdit",e.name)
+    setValue("descEdit",e.description)
+    showLoading()
+  }
+
+
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div>
+      <Button className="mt-10 ml-40 mb-10" type="primary" onClick={showModal}>
+        Add User
+      </Button>
+      <Modal
+        title="Basic Modal"
+        open={isModalOpen}
+        footer={null}
+        onCancel={handleCancel}
+      >
+        <form onSubmit={handleSubmit(addUsers)} className="flex flex-col gap-4">
+          <TextField {...register("name")} label="Name" variant="outlined" />
+          <TextField {...register("description")} label="Description" variant="outlined" />
+          <input {...register("images")} multiple type="file" />
+          <button type="submit" className="bg-blue-600 text-white py-2 rounded">
+            save
+          </button>
+        </form>
+      </Modal>
+
+      <Modal
+        title={<p>Loading Modal</p>}
+        footer={
+          <Button type="primary" onClick={showLoading}>
+            Reload
+          </Button>
+        }
+        loading={loading}
+        open={open}
+        onCancel={() => setOpen(false)}
+      >
+        <form onSubmit={handleSubmit(editUsers)}>
+          <TextField {...register("nameEdit")} label="Name" variant="outlined" />
+          <TextField {...register("descEdit")} label="Description" variant="outlined" />
+          <button>sav</button>
+
+        </form>
+      </Modal>
+
+      <div className="flex gap-5 flex-wrap m-auto">
+        {data?.data?.map((e: IData) => {
+          return (
+            <div key={e.id} className="shadow w-60 h-80 m-auto">
+              {e.images?.map((img: IImages) => {
+                return (
+                  <div key={img.id}>
+                    <img
+                      className="w-full h-50"
+                      src={`http://37.27.29.18:8001/images/${img.imageName}`}
+                      alt=""
+                    />
+                  </div>
+                );
+              })}
+              <p className="text-center text-xl font-bold">{e.name}</p>
+              <p className="text-center font-medium">{e.description}</p>
+              <div className="flex justify-around mt-5">
+                <button
+                  onClick={() => deleteUser(e.id)}
+                  className="bg-red-600 text-white px-2 py-1 rounded-[5px]"
+                >
+                  Delete
+                </button>
+                <button onClick={() => openModalEdit(e)} className="bg-green-600 text-white px-2 py-1 rounded-[5px]">
+                  Edit
+                </button>
+                <button className="bg-gray-600 text-white px-2 py-1 rounded-[5px]">
+                  Info
+                </button>
+                <Switch checked={e.isCompleted} onChange={() => checkUser(e.id)} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
